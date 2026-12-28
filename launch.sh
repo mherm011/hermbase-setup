@@ -88,7 +88,6 @@ fi
 echo "$agent" > "$state_file"
 
 message="Session start. If the rules in AGENTS.md in this folder are not already loaded, read that file now and follow it. Then ask me which of these is the working folder and wait for my reply. Do not start any work or read any other files yet.
-Work products go in the folder I name, until I change it. If I do not name one, do not write files; ask me for a folder first if the work needs them.
 
 $tree"
 

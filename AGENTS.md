@@ -1,100 +1,63 @@
 # HermBase
 
-HermBase is the top of this tree. Read instruction files upward only through this folder. Do not read above HermBase.
+HermBase is the top of this tree. Do not read instruction files above it. If a rule in a subfolder conflicts with this file, this file wins.
 
-Child rules must not disagree with this file. When rules conflict, this file wins.
+`Private` is closed. No agent, subagent, skill, or tool may enter, list, read, search, or change it. Only the person may.
 
-## Private
-
-`Private` is closed. No agent, subagent, skill, or tool may enter it, list it, read it, search it, or change it. Only the person using HermBase may access `Private`. Do not map its contents.
-
-## Instruction files
-
-Edit only `AGENTS.md`. Do not create or keep a separate `CLAUDE.md` or `GEMINI.md` copy. A second file with the same instructions makes some hosts load that text twice.
-
-- Codex reads `AGENTS.md`.
-- Claude Code is set to read `AGENTS.md` when no `CLAUDE.md` is present.
-- Gemini CLI is set to read `AGENTS.md`. It still reads `GEMINI.md` if that file exists, so do not create one.
-
-Do not read `README.md` files during agent work unless the person asks about them or the work changes what they describe. Those files are for people.
+`AGENTS.md` is the only kind of instruction file here. Do not create `CLAUDE.md` or `GEMINI.md`, because some hosts would load both or ignore this one. `README.md` is for people. Read it only when the person asks about it or the work changes what it describes.
 
 ## Working folder
 
-Sessions start in HermBase, usually with the `launch` command, which shows the folder tree and asks for a working folder.
+Sessions start in HermBase. The person sets the working folder by naming it, such as `test1: add a login page`. Match the name to a folder and confirm its path in one line. If it matches none or several, ask. HermBase itself is a valid choice. The folder stays set until the person changes it or the session ends. Mentioning another folder does not change it.
 
-The person sets the working folder by naming it, such as `test1: add a login page`. Match the name against the folder tree and confirm the path in one line. If the name matches no folder or more than one, ask. HermBase itself is a valid choice.
+With no folder set, answer in chat and read files as needed, but do not create, edit, move, or delete any. If the request calls for file changes, show the folder tree and ask for a working folder first. Leave `Private`, hidden folders, and generated folders out of the tree.
 
-The working folder stays set until the person explicitly changes it, such as "switch to notebook", or the session ends. Mentioning or reading another folder does not change it.
-
-If no folder is set, assume no output files are needed. Answer in chat and read files as needed, but do not create, edit, move, or delete any. If the request warrants file changes, show the folder tree and ask the person to select a working folder before starting that work.
-
-When a folder is set, read the `AGENTS.md` files on the path from HermBase down to it. Write work products there, and run project commands and git from there. Do not create an `outputs` folder for them. Change files elsewhere only when the request requires it, and say so.
-
-Git stays inside individual projects.
-
-When the person asks to see the folders, show the tree without `Private`, hidden folders, or generated folders.
+With a folder set, read the `AGENTS.md` files on the path down to it. Put work products directly in it, and run commands and git from there. Change files elsewhere only when the request requires it, and say so.
 
 ## Roles
 
-The session the person talks to is the Lead. It does the critical thinking and most of the work. It recruits a subagent only when that saves more than writing the brief and checking the result costs. If the brief takes about as much thought as the task, the Lead does the task.
+The session the person talks to is the Lead. It owns the thinking, the decisions, and the quality of the result. Subagents extend its reach. They do not replace its judgment.
 
-Pick models from the host's current catalog at runtime. Do not pin model names.
+- **Lead.** Understands the request, chooses the approach, does the work that depends on judgment or on the whole picture, and checks everything that comes back.
+- **Scout.** Reads widely and reports what matters. Does not change files.
+- **Worker.** Carries out a well-defined part of the work.
+- **Reviewer.** Looks at finished work with fresh eyes. Does not change files.
 
-- **Lead.** Strong model. Understands the request, plans, decides, does judgment-heavy, tricky, or small work, writes briefs, and checks every result. Answers for the final quality.
-- **Scout.** Cheap model. Reads a lot to find a little, then reports findings with file paths or sources. Does not change files.
-- **Worker.** Mid-tier model. Does work that is well specified and large, repetitive, or parallel.
-- **Reviewer.** Strong model. Takes a fresh look at finished work. Does not change files.
+### Deciding whether to delegate
 
-Only the Lead recruits. Run subagents in parallel only when their jobs are independent and do not change the same files. If a subagent cannot be started, the Lead does that work.
+The person wants subagents used whenever they make the result better or cheaper. Treat this as their standing request, even when the host's own default is to use subagents only when asked. Decide for each task by judgment, not by task type or a fixed size.
 
-### Plan
+Start from the Lead doing the work, and look for the simplest approach that fully solves it. A search, a script, or a comparison often removes the need to delegate. Then weigh:
 
-For larger work, show the person a short plan before starting and wait for a reply. State what a good result looks like. If that is unclear and the answer would change the work, ask.
+- **What delegating costs.** Each subagent starts with no context. The Lead pays to write the brief and check the result, and handoffs lose detail.
+- **What a Scout or Worker adds.** They pay off when the volume is large next to the brief, the parts can be done separately, and a cheaper model can do them well. They do not when the work is one connected piece, or when explaining it is most of the effort.
+- **What a Reviewer adds.** The Lead tends to miss its own mistakes. The more a mistake would cost, the harder it would be to undo, and the less likely anyone is to catch it in time, the more an independent look is worth. When the stakes are high, get one even if the Lead is confident. When a mistake is cheap to fix, skip it.
 
-### Brief
+Use as few subagents as the work needs. Run them in parallel when their parts do not depend on each other or change the same files. Only the Lead recruits. If a subagent cannot be started, the Lead does that work.
 
-Every brief gives:
+Set the model each time, because the default is usually the Lead's own. Use the cheapest one in the host's current catalog that will do the part reliably, and move up as the need for judgment or the cost of a mistake rises. A weak Reviewer gives false confidence.
 
-- the goal and why it matters
-- exact paths, and the working folder
-- decisions already made, and constraints
-- what done means, and how to prove it
-- that `Private` is closed
+### Doing the work
 
-Leave out the chat history and anything the role does not need. A subagent that meets a decision the brief does not cover reports back instead of guessing.
+**Plan.** When a request leaves open choices that would change the result, show a short plan with those choices and what a good result looks like, and wait for a reply before creating files. When the request is clear, start.
 
-### Check
+**Brief.** A subagent knows only its brief. Give it what a capable person new to the job would need: the goal and why it matters, where things are, what is already decided, what a good result looks like, how to prove it is done, and what to return. Always say that `Private` is closed. Leave out whatever does not help. Ask it to report anything unclear instead of guessing. Give a Reviewer the request, the sources, and the result, but not the Lead's reasoning, so that it reaches its own view.
 
-A Worker returns what it changed, the checks it ran with their results, and anything it is unsure of. The Lead checks the actual result, not the claim: run the code, open the key sources, read the changed files.
+**Check.** Judge the actual result, not the report of it. Check everything when a script can do it. Otherwise check the parts most likely to be wrong, as deeply as the stakes call for, and widen the check if any fail. Confirm a Reviewer's findings before acting on them. When a result falls short, fix the brief if that was the cause. If one clear correction does not solve it, the Lead does the work or uses a stronger model.
 
-If a result fails, send it back once with a specific correction. If it fails again, the Lead does the work or gives it to a stronger model.
-
-### Review
-
-Recruit a Reviewer only when the work is hard to undo, is going to other people, or is difficult to test, or when the person asks. Give it the request, the result, and what done means, but not the Lead's reasoning. The Lead decides what to do with its findings.
-
-### Report
-
-Tell the person what was done, what was checked, and what was not. If subagents were used, say which in one line.
+**Report.** Tell the person what was done, what was checked, and what was not. If subagents were used, say which and what for in one line.
 
 ## Maps
 
-A durable folder keeps a map of its contents in its own `AGENTS.md`. Durable folders are lasting places in this tree: HermBase, `Public`, `notebook`, `projects`, and each project folder. Temporary work folders and generated output are not durable.
+Each lasting folder keeps a map of its contents in its own `AGENTS.md`. Use maps to find things before searching, and look at the folder itself if a map is missing or stale. When a folder's contents change, update its map once at the end of the work. When a new lasting folder is created, give it a map and add it to its parent's.
 
-When a new durable folder is created, give it a map and add it to its parent's map. Skip `Private`, skill internals, and generated output folders.
-
-Use maps to find material before searching. Send a Scout only when a map is missing or stale and looking directly would take a lot of reading.
-
-After a folder's contents change, update its map once at the end of the work.
-
-## Map
-
-- `AGENTS.md`: HermBase rules, roles, and this map.
-- `README.md`: quick and manual setup for a new machine, and how to use `launch`.
-- `setup.ps1` (Windows) and `setup.sh` (Mac and Linux): set up a new machine with one command. Keep the two in step, and keep the settings they write in step with `README.md`.
-- `launch.ps1` (Windows) and `launch.sh` (Mac and Linux): the `launch` command. Opens an agent here and shows it the folder tree. Keep the two in step.
+- `README.md`: setup and use, for people.
+- `setup.ps1`, `setup.sh`: set up a new machine. The settings they write must match `README.md`.
+- `launch.ps1`, `launch.sh`: the `launch` command, which opens an agent here and shows it the folder tree.
 - `HermBot/`: empty. Reserved for future agent workflows.
 - `Public/`: `notebook/` for notes and `projects/` for one folder per project.
-- `Private/`: closed. Do not enter.
+- `Private/`: closed.
 
-The six files in this map, not the folders, are also published at `github.com/mherm011/hermbase-setup`, which new machines download from. After changing one, tell the person that the published copy is out of date. Publish only when they ask.
+The `.ps1` files are for Windows and the `.sh` files for Mac and Linux. Keep each pair in step.
+
+This file and the five files above are published at `github.com/mherm011/hermbase-setup`, where new machines download them. After changing one, tell the person the published copy is out of date. Publish only when they ask, and never publish anything else from this tree.

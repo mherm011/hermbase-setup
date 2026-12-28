@@ -7,7 +7,6 @@
 # Optional environment variables:
 #   HERMBASE_AGENTS     agents to set up, such as "claude codex" (skips the question)
 #   HERMBASE_DIR        where HermBase goes (default: your Documents folder)
-#   HERMBASE_ARCHIVE    address of the .zip to download instead of the GitHub one
 #   HERMBASE_NO_LAUNCH  set to 1 to finish without opening an agent
 #
 # Keep in step with setup.sh. Keep this file ASCII. Do not use "exit": it would close the
@@ -95,21 +94,21 @@ function Install-HermBase([string]$ScriptDir, [string[]]$Requested) {
         Write-Step "Using $root"
     }
     else {
-        $archive = $env:HERMBASE_ARCHIVE
-        if (-not $archive) {
-            $archive = "https://github.com/$repo/archive/refs/heads/main.zip"
-        }
+        $archive = "https://github.com/$repo/archive/refs/heads/main.zip"
         $temp = Join-Path ([IO.Path]::GetTempPath()) "hermbase-$([guid]::NewGuid().ToString('N'))"
         New-Item -ItemType Directory $temp | Out-Null
-        Invoke-WebRequest -UseBasicParsing $archive -OutFile "$temp\hermbase.zip"
-        Expand-Archive "$temp\hermbase.zip" "$temp\files"
-        $source = @(Get-ChildItem "$temp\files" -Directory)[0].FullName
-        foreach ($file in Get-ChildItem $source -Recurse -File -Force) {
-            $target = Join-Path $root $file.FullName.Substring($source.Length + 1)
-            if (Test-Path -LiteralPath $target) { continue }
-            New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
-            Copy-Item -LiteralPath $file.FullName $target
+        try {
+            Invoke-WebRequest -UseBasicParsing $archive -OutFile "$temp\hermbase.zip"
+            Expand-Archive "$temp\hermbase.zip" "$temp\files"
+            $source = @(Get-ChildItem "$temp\files" -Directory)[0].FullName
+            foreach ($file in Get-ChildItem $source -Recurse -File -Force) {
+                $target = Join-Path $root $file.FullName.Substring($source.Length + 1)
+                if (Test-Path -LiteralPath $target) { continue }
+                New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
+                Copy-Item -LiteralPath $file.FullName $target
+            }
         }
+        finally { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }
         Write-Step "Downloaded to $root"
     }
     foreach ($folder in 'HermBot', 'Public\notebook', 'Public\projects', 'Private') {
@@ -142,13 +141,11 @@ function Install-HermBase([string]$ScriptDir, [string[]]$Requested) {
                 $changed = $true
             }
             $plugins = Get-Child $data 'pluginConfigs'
-            foreach ($id in 'cc-plugin-agents-md@builtin', 'agents-md@builtin') {
-                $options = Get-Child (Get-Child $plugins $id) 'options'
-                $current = $options.PSObject.Properties['instructionFiles']
-                if (-not $current -or $current.Value -ne 'claude-md-or-agents-md') {
-                    $options | Add-Member NoteProperty 'instructionFiles' 'claude-md-or-agents-md' -Force
-                    $changed = $true
-                }
+            $options = Get-Child (Get-Child $plugins 'cc-plugin-agents-md@builtin') 'options'
+            $current = $options.PSObject.Properties['instructionFiles']
+            if (-not $current -or $current.Value -ne 'claude-md-or-agents-md') {
+                $options | Add-Member NoteProperty 'instructionFiles' 'claude-md-or-agents-md' -Force
+                $changed = $true
             }
             $changed
         }

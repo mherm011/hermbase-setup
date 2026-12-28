@@ -8,7 +8,6 @@
 # Optional environment variables:
 #   HERMBASE_AGENTS     agents to set up, such as "claude codex" (skips the question)
 #   HERMBASE_DIR        where HermBase goes (default: ~/Documents/HermBase)
-#   HERMBASE_ARCHIVE    address of the .tar.gz to download instead of the GitHub one
 #   HERMBASE_NO_LAUNCH  set to 1 to finish without opening an agent
 #
 # Keep in step with setup.ps1. Keep LF line endings. Everything is in functions, so a
@@ -18,7 +17,8 @@ repo="mherm011/hermbase-setup" # Where the download comes from.
 problems=
 
 step() { printf '  %s\n' "$1"; }
-stop() { printf 'Setup stopped: %s\n' "$1" >&2; exit 1; }
+temp=
+stop() { [ -z "$temp" ] || rm -rf "$temp"; printf 'Setup stopped: %s\n' "$1" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
 problem() {
     printf '  ! %s\n' "$1"
@@ -68,10 +68,7 @@ get_hermbase() {
     if [ -f "$root/AGENTS.md" ] && [ -f "$root/launch.sh" ]; then
         step "Using $root"
     else
-        archive=$HERMBASE_ARCHIVE
-        if [ -z "$archive" ]; then
-            archive=https://github.com/$repo/archive/refs/heads/main.tar.gz
-        fi
+        archive=https://github.com/$repo/archive/refs/heads/main.tar.gz
         temp=$(mktemp -d) || stop 'could not make a temporary folder'
         mkdir "$temp/files"
         curl -fsSL "$archive" -o "$temp/hermbase.tar.gz" || stop "could not download $archive"
@@ -81,6 +78,8 @@ get_hermbase() {
             [ -e "$root/$file" ] && continue
             mkdir -p "$(dirname "$root/$file")" && cp "$temp/files/$file" "$root/$file" || exit 1
         done || stop "could not copy files to $root"
+        rm -rf "$temp"
+        temp=
         step "Downloaded to $root"
     fi
     for folder in HermBot Public/notebook Public/projects Private; do
@@ -122,11 +121,6 @@ claude_settings() {
   },
   "pluginConfigs": {
     "cc-plugin-agents-md@builtin": {
-      "options": {
-        "instructionFiles": "claude-md-or-agents-md"
-      }
-    },
-    "agents-md@builtin": {
       "options": {
         "instructionFiles": "claude-md-or-agents-md"
       }
