@@ -79,7 +79,7 @@ if (-not $env:HERMBASE_LOCKED) { Set-Content -LiteralPath $StateFile -Value $age
 
 # No double quotes in this text: Windows PowerShell drops them when starting a program.
 $message = @"
-Session start. If the rules in AGENTS.md in this folder are not already loaded, read that file now and follow it. Then ask me which of these is the working folder and wait for my reply. Do not start any work or read any other files yet.
+Session start. If the rules in AGENTS.md in this folder are not already loaded, read that file now and follow it. First check for my own changes and log them, as those rules say. Then ask me which of these is the working folder and wait for my reply. Do not start any other work or read any other files yet.
 
 $tree
 "@ -replace "`r", ''

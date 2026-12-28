@@ -12,7 +12,7 @@ HermBase is the top of this tree. Do not read instruction files above it. If a r
 
 Sessions start in HermBase. The person sets the working folder by naming it, such as `test1: add a login page`. Match the name to a folder and confirm its path in one line. If it matches none or several, ask. HermBase itself is a valid choice. The folder stays set until the person changes it or the session ends. Mentioning another folder does not change it.
 
-With no folder set, answer in chat and read files as needed, but do not create, edit, move, or delete any. If the request calls for file changes, show the folder tree and ask for a working folder first. Leave `Private`, hidden folders, and generated folders out of the tree.
+With no folder set, answer in chat and read files as needed, but do not create, edit, move, or delete any, apart from logging the person's own changes. If the request calls for file changes, show the folder tree and ask for a working folder first. Leave `Private`, hidden folders, and generated folders out of the tree.
 
 With a folder set, read the `AGENTS.md` files on the path down to it. Put work products directly in it, or in the folder they belong to if it is HermBase itself, and run commands and git from there. Change files elsewhere only when the request requires it, and say so.
 
@@ -69,7 +69,7 @@ HermBase and every project have their own Git repository. The person wants all o
 
 Every task that changes files, however small, follows these steps. Answering and reading need no branch.
 
-1. **Start clean.** Look at the branch and status first. If an earlier task is unfinished or not yet on `master`, finish it by steps 3 and 4 before starting this one. If there are changes you cannot account for, ask. They may be the person's or another session's.
+1. **Start clean.** Look at the branch and status first. If an earlier task is unfinished or not yet on `master`, finish it by steps 3 and 4 before starting this one. If there are changes you did not make, handle them as the person's own changes, under Log.
 2. **Branch.** Make the task's own branch before the first change. Never commit directly to `master` or `develop`. Commit each time a part works.
 3. **Validate.** Run the project's checks and look over the whole diff. With no checks, test the result in the way that fits it. Update the maps on the same branch.
 4. **Merge.** Merge a feature into `develop` with `--no-ff`, validate again if `develop` had moved, then merge `develop` into `master` with `--no-ff`. Merge a hotfix into `master`, then into `develop`. Delete the branch, and leave the repository on `develop` with nothing uncommitted.
@@ -82,6 +82,30 @@ Nothing that fails validation is merged. If a task cannot be finished, commit it
 
 Repositories stay on this PC. Do not add a remote, push, or publish unless the person asks.
 
+## Log
+
+`HermBot/log.md` records all work done in HermBase, so the person can track progress, get summaries, and share it. Keep it on every task without being asked. Only the Lead writes it.
+
+- Add one line for each finished task that changed, published, or installed something, or that stopped partway. Answering and reading get none. A task that covers several projects gets a line for each.
+- The form is `Date|Time|Dir|Change`, such as `2026-12-28|17:35|full-dashboard|Opens only with HermBase.exe`. Take the local time from the clock when the work finishes. `Dir` is the path from HermBase, without `Public/projects/`, or `HermBase` for the top and its scripts.
+- Say what changed in plain words, in about 12 words or fewer. No reasons, file lists, commit numbers, full stops, or `|`. Start unfinished work with `Unfinished:`.
+- Leave out secrets, health and calendar details, and anything about what is in `Private`, because the log gets shared.
+- Add to the end without reading the whole file, except for the person's own changes, which go in by time. Do not change old lines, except to fix a mistake. If the file is missing, create it with the header `Date|Time|Dir|Change` and `-|-|-|-` under it.
+
+For work in HermBase itself, the line goes on the task's branch. For work in a project, add it after the project's merge and commit only `HermBot/log.md`, directly on HermBase's `develop`, then merge that into `master`. This and the person's own changes are the only exceptions to branching. If HermBase is on another task's branch, commit the line there instead.
+
+When asked for a summary, use the log first, and Git history for detail.
+
+### The person's own changes
+
+The person also changes files outside chats and wants those logged. At the start of every session, before anything else and even with no working folder set, run `HermBot/system/changes.ps1`, or `changes.sh` on Mac and Linux. It lists what is not committed, with the time each change was made. If it lists nothing, go on without mentioning it. Otherwise:
+
+1. **Check whose they are.** Changes on `develop` are the person's. If the repository is on another branch, or the files look half-finished or are still being changed, they may belong to an open task or another session. Leave them and ask.
+2. **Read the changes** and add a line for each piece of work, starting with the person's name, such as `Sam: Rewrote opening of video prompt`. Use separate lines for separate days.
+3. **Use the time the change was made, never the time you found it.** Take the date and time from the script, the latest one if a line covers several files, and keep any `~`. For a project with no repository, use the times of its files. Put the line where that time belongs in the log.
+4. **Commit** the changes on that repository's `develop`, as they are. Run the project's checks if it has any, and merge into `master` if they pass. If they fail, leave the work on `develop` and say so. Do not fix or undo the person's work unasked. A project with no repository gets one.
+5. **Tell the person** in one line what was logged, then go on with the session.
+
 ## Maps
 
 Each lasting folder keeps a map of its contents in its own `AGENTS.md`. Use maps to find things before searching, and look at the folder itself if a map is missing or stale. When a folder's contents change, update its map once at the end of the work. When a new lasting folder is created, give it a map and add it to its parent's.
@@ -90,7 +114,7 @@ At the top of HermBase:
 
 - `README.md`: setup and use, for people.
 - `HermBase.exe`: opens the installed copy of the app in `Public/projects/full-dashboard`.
-- `HermBot/`: `system/`, and later agent workflows.
+- `HermBot/`: `system/`, `log.md`, and later agent workflows.
 - `Public/`: `notebook/` for notes and `projects/` for one folder per project.
 - `Private/`: closed.
 
@@ -98,6 +122,7 @@ In `HermBot/system/`, which runs HermBase:
 
 - `setup.ps1`, `setup.sh`: set up a new machine. The settings they write must match `README.md`.
 - `launch.ps1`, `launch.sh`: the `launch` command, which opens an agent in the terminal and shows it the folder tree.
+- `changes.ps1`, `changes.sh`: list changes that are not committed, with their times, for the log.
 - `lock/`: the Windows lock on `Private`. `launch.ps1` and the app start agents through `restricted.ps1`, and never without the lock if it fails. `lock-private.cmd` sets it up or undoes it. **Only the person runs it.**
 - `opener/`: the source of `HermBase.exe`, which opens the app. `build.ps1` builds it.
 

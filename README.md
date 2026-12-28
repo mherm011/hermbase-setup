@@ -73,6 +73,10 @@ The app is in `Public/projects/full-dashboard`. Double-click `install.cmd` there
 
 Then open `HermBase.exe`. Each time, it opens a page with your dashboard and a new chat. Type `/resume` in the message box to go back to an earlier chat, including those from the terminal. The app's own `README.md` has the rest.
 
+## See what was done
+
+`HermBot/log.md` lists all finished work by date, time, and folder, newest last. Agents keep it up to date. When a chat starts, they also log and commit what you changed yourself since the last one, with the time you changed it. Ask one for a summary, such as "what got done this week", or send the file as it is. It stays on this PC unless you share it.
+
 ## If something does not work
 
 - **`launch` is not found, or an agent is missing from the menu:** open a new terminal. If that does not help, run setup again.
@@ -81,7 +85,7 @@ Then open `HermBase.exe`. Each time, it opens a page with your dashboard and a n
 
 ## Change HermBase
 
-`AGENTS.md` holds the rules agents follow. The `launch` and `setup` scripts come in pairs, `.ps1` for Windows and `.sh` for Mac and Linux, so make each change in both. The lock, in `lock`, and `HermBase.exe`, made from `opener`, are for Windows only. If you change a setting in this file, change it in the `setup` scripts too.
+`AGENTS.md` holds the rules agents follow. The `launch`, `setup`, and `changes` scripts come in pairs, `.ps1` for Windows and `.sh` for Mac and Linux, so make each change in both. The lock, in `lock`, and `HermBase.exe`, made from `opener`, are for Windows only. If you change a setting in this file, change it in the `setup` scripts too.
 
 HermBase and each project have their own Git repository, on this PC only. Agents look after them without being asked: each task gets its own branch, and is checked and merged into `master` before the next one starts. This needs [Git](https://git-scm.com), which setup does not install.
 

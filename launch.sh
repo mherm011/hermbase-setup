@@ -87,7 +87,7 @@ else
 fi
 echo "$agent" > "$state_file"
 
-message="Session start. If the rules in AGENTS.md in this folder are not already loaded, read that file now and follow it. Then ask me which of these is the working folder and wait for my reply. Do not start any work or read any other files yet.
+message="Session start. If the rules in AGENTS.md in this folder are not already loaded, read that file now and follow it. First check for my own changes and log them, as those rules say. Then ask me which of these is the working folder and wait for my reply. Do not start any other work or read any other files yet.
 
 $tree"
 
