@@ -1,7 +1,7 @@
 # Sets up HermBase on a Windows machine: agents, their settings, and the launch command.
 # Safe to run again. It never overwrites a HermBase file, and backs up any settings file it changes.
 #
-# From the HermBase folder:  powershell -ExecutionPolicy Bypass -File setup.ps1 [claude] [codex] [gemini]
+# From the HermBase folder:  powershell -ExecutionPolicy Bypass -File HermBot\system\setup.ps1 [claude] [codex]
 # From the web:              irm https://raw.githubusercontent.com/mherm011/hermbase-setup/main/setup.ps1 | iex
 #
 # Optional environment variables:
@@ -18,7 +18,7 @@ function Install-HermBase([string]$ScriptDir, [string[]]$Requested) {
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
     $repo = 'mherm011/hermbase-setup'   # Where the download comes from.
-    $known = 'claude', 'codex', 'gemini'
+    $known = 'claude', 'codex'
     $userHome = $env:USERPROFILE
     $problems = New-Object System.Collections.ArrayList
 
@@ -73,10 +73,10 @@ function Install-HermBase([string]$ScriptDir, [string[]]$Requested) {
     if (-not $wanted -and $env:HERMBASE_AGENTS) { $wanted = @($env:HERMBASE_AGENTS -split '[\s,]+' | Where-Object { $_ }) }
     while ($true) {
         if (-not $wanted) {
-            Write-Host 'Which agents do you want?  1 claude  2 codex  3 gemini'
+            Write-Host 'Which agents do you want?  1 claude  2 codex'
             $wanted = @((Read-Host 'Numbers or names, separated by spaces') -split '[\s,]+' | Where-Object { $_ })
         }
-        $wanted = @($wanted | ForEach-Object { if ($_ -match '^[1-3]$') { $known[[int]$_ - 1] } else { $_.ToLower() } } | Select-Object -Unique)
+        $wanted = @($wanted | ForEach-Object { if ($_ -match '^[1-2]$') { $known[[int]$_ - 1] } else { $_.ToLower() } } | Select-Object -Unique)
         $bad = @($wanted | Where-Object { $known -notcontains $_ })
         if ($wanted -and -not $bad) { break }
         if ($bad) { Write-Host "Not an option: $($bad -join ', ')" }
@@ -87,10 +87,11 @@ function Install-HermBase([string]$ScriptDir, [string[]]$Requested) {
     # --- HermBase folder
     Write-Host "`nHermBase folder"
     if ($env:HERMBASE_DIR) { $root = $env:HERMBASE_DIR }
-    elseif ($ScriptDir -and (Test-Path -LiteralPath "$ScriptDir\launch.ps1")) { $root = $ScriptDir }
+    elseif ($ScriptDir -like '*\HermBot\system') { $root = Split-Path (Split-Path $ScriptDir) }
     else { $root = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'HermBase' }
 
-    if ((Test-Path -LiteralPath "$root\AGENTS.md") -and (Test-Path -LiteralPath "$root\launch.ps1")) {
+    $system = "$root\HermBot\system"
+    if ((Test-Path -LiteralPath "$root\AGENTS.md") -and (Test-Path -LiteralPath "$system\launch.ps1")) {
         Write-Step "Using $root"
     }
     else {
@@ -102,7 +103,9 @@ function Install-HermBase([string]$ScriptDir, [string[]]$Requested) {
             Expand-Archive "$temp\hermbase.zip" "$temp\files"
             $source = @(Get-ChildItem "$temp\files" -Directory)[0].FullName
             foreach ($file in Get-ChildItem $source -Recurse -File -Force) {
-                $target = Join-Path $root $file.FullName.Substring($source.Length + 1)
+                # The download is flat. These two go at the top of HermBase, the rest in HermBot\system.
+                $name = $file.FullName.Substring($source.Length + 1)
+                $target = Join-Path $(if ('AGENTS.md', 'README.md' -contains $name) { $root } else { $system }) $name
                 if (Test-Path -LiteralPath $target) { continue }
                 New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
                 Copy-Item -LiteralPath $file.FullName $target
@@ -111,10 +114,11 @@ function Install-HermBase([string]$ScriptDir, [string[]]$Requested) {
         finally { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }
         Write-Step "Downloaded to $root"
     }
-    foreach ($folder in 'HermBot', 'Public\notebook', 'Public\projects', 'Private') {
+    foreach ($folder in 'Public\notebook', 'Public\projects', 'Private') {
         if (-not (Test-Path -LiteralPath "$root\$folder")) { New-Item -ItemType Directory "$root\$folder" | Out-Null }
     }
     $root = (Get-Item -LiteralPath $root).FullName.TrimEnd('\')
+    $system = "$root\HermBot\system"
 
     # Settings use ~ when HermBase is under the home folder, as README.md does.
     if ($root.StartsWith("$userHome\", [StringComparison]::OrdinalIgnoreCase)) {
@@ -166,58 +170,13 @@ function Install-HermBase([string]$ScriptDir, [string[]]$Requested) {
         else { Save-Text $path "$top`n$tables" }
     }
 
-    if ($wanted -contains 'gemini') {
-        Write-Host "`nGemini CLI settings"
-        Merge-Json "$userHome\.gemini\settings.json" {
-            param($data)
-            $context = Get-Child $data 'context'
-            $names = @(if ($context.PSObject.Properties['fileName']) { $context.fileName })
-            if ($names -contains 'AGENTS.md') { return $false }
-            $context | Add-Member NoteProperty 'fileName' @($names + 'AGENTS.md') -Force
-            $true
-        }
-        $path = "$userHome\.gemini\policies\hermbase-private.toml"
-        if (Test-Path -LiteralPath $path) { Write-Step "$path is already set" }
-        else {
-            $rule = @'
-[[rule]]
-toolName = ["read_file", "read_many_files", "list_directory", "glob", "grep_search", "write_file", "replace"]
-argsPattern = 'NAME[/\\\\]+Private'
-decision = "deny"
-priority = 900
-denyMessage = "HermBase/Private is closed."
-
-[[rule]]
-toolName = "run_shell_command"
-argsPattern = 'NAME[/\\\\]+Private'
-decision = "deny"
-priority = 900
-denyMessage = "HermBase/Private is closed."
-'@
-            Save-Text $path ($rule.Replace("`r", '').Replace('NAME', [regex]::Escape((Split-Path $root -Leaf))) + "`n")
-        }
-    }
-
     # --- Install agents. Each installer runs in its own process, so it cannot end this script.
     foreach ($agent in $wanted) {
         Write-Host "`nInstall $agent"
         if (Test-Tool $agent) { Write-Step 'Already installed'; continue }
         try {
-            if ($agent -eq 'gemini') {
-                if (-not (Test-Tool 'npm.cmd')) {
-                    if (-not (Test-Tool 'winget')) { throw 'it needs Node.js 20 or later from https://nodejs.org' }
-                    Write-Step 'Installing Node.js, which Gemini CLI needs'
-                    winget install --id OpenJS.NodeJS.LTS -e --source winget --accept-source-agreements --accept-package-agreements | Out-Host
-                    Update-SessionPath
-                    if (-not (Test-Tool 'npm.cmd')) { throw 'Node.js did not install. Get it from https://nodejs.org' }
-                }
-                # npm.cmd, because the default execution policy blocks npm.ps1.
-                npm.cmd install -g '@google/gemini-cli' | Out-Host
-            }
-            else {
-                $url = @{ claude = 'https://claude.ai/install.ps1'; codex = 'https://chatgpt.com/codex/install.ps1' }[$agent]
-                powershell -NoProfile -ExecutionPolicy Bypass -Command "irm $url | iex" | Out-Host
-            }
+            $url = @{ claude = 'https://claude.ai/install.ps1'; codex = 'https://chatgpt.com/codex/install.ps1' }[$agent]
+            powershell -NoProfile -ExecutionPolicy Bypass -Command "irm $url | iex" | Out-Host
             Update-SessionPath
             # Claude Code installs here but does not always add the folder to PATH.
             $localBin = "$userHome\.local\bin"
@@ -245,9 +204,18 @@ denyMessage = "HermBase/Private is closed."
     New-Item -ItemType Directory -Force $bin | Out-Null
     Set-Content "$bin\launch.cmd" -Encoding ASCII -Value @(
         '@echo off'
-        "powershell -NoProfile -ExecutionPolicy Bypass -File `"$shimRoot\launch.ps1`" %*"
+        "powershell -NoProfile -ExecutionPolicy Bypass -File `"$shimRoot\HermBot\system\launch.ps1`" %*"
     )
     Write-Step 'Ready. Type launch in any new terminal.'
+    Write-Step 'To lock Private, run lock-private.cmd in HermBot\system\lock. See README.md.'
+
+    # --- HermBase.exe, which opens the app
+    Write-Host "`nHermBase.exe"
+    try {
+        & "$system\opener\build.ps1" | Out-Host
+        Write-Step "Built $root\HermBase.exe"
+    }
+    catch { Add-Problem "HermBase.exe was not built: $($_.Exception.Message)" }
 
     Write-Host ''
     if ($problems.Count) {
@@ -259,7 +227,7 @@ denyMessage = "HermBase/Private is closed."
     $ready = @($wanted | Where-Object { Test-Tool $_ })
     if ($ready -and $env:HERMBASE_NO_LAUNCH -ne '1') {
         $pick = @(if ($wanted.Count -eq 1) { $ready[0] })
-        powershell -NoProfile -ExecutionPolicy Bypass -File "$root\launch.ps1" @pick
+        powershell -NoProfile -ExecutionPolicy Bypass -File "$system\launch.ps1" @pick
     }
 }
 

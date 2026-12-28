@@ -2,7 +2,7 @@
 # Sets up HermBase on a Mac or Linux machine: agents, their settings, and the launch command.
 # Safe to run again. It never overwrites a HermBase file or an existing settings file.
 #
-# From the HermBase folder:  sh setup.sh [claude] [codex] [gemini]
+# From the HermBase folder:  sh HermBot/system/setup.sh [claude] [codex]
 # From the web:              curl -fsSL https://raw.githubusercontent.com/mherm011/hermbase-setup/main/setup.sh | sh
 #
 # Optional environment variables:
@@ -33,7 +33,6 @@ read_choice() {
         case $item in
             1|claude) item=claude ;;
             2|codex) item=codex ;;
-            3|gemini) item=gemini ;;
             *) echo "Not an option: $item"; return 1 ;;
         esac
         case " $wanted " in *" $item "*) ;; *) wanted="${wanted:+$wanted }$item" ;; esac
@@ -44,13 +43,13 @@ read_choice() {
 choose_agents() {
     preset=${*:-$HERMBASE_AGENTS}
     if [ -n "$preset" ]; then
-        read_choice "$preset" || stop 'choose from: claude, codex, gemini'
+        read_choice "$preset" || stop 'choose from: claude, codex'
         return
     fi
     # Read from the terminal: with "curl | sh", standard input is this script.
     ( : </dev/tty ) 2>/dev/null || stop 'no terminal to ask in. Set HERMBASE_AGENTS, such as "claude codex".'
     while :; do
-        echo 'Which agents do you want?  1 claude  2 codex  3 gemini'
+        echo 'Which agents do you want?  1 claude  2 codex'
         printf 'Numbers or names, separated by spaces: '
         IFS= read -r answer </dev/tty || stop 'no answer'
         read_choice "$answer" && return
@@ -62,10 +61,11 @@ get_hermbase() {
     here=
     case $0 in *setup.sh) here=$(cd "$(dirname "$0")" && pwd) ;; esac
     if [ -n "$HERMBASE_DIR" ]; then root=$HERMBASE_DIR
-    elif [ -n "$here" ] && [ -f "$here/launch.sh" ]; then root=$here
+    elif [ "${here%/HermBot/system}" != "$here" ]; then root=${here%/HermBot/system}
     else root=$HOME/Documents/HermBase; fi
 
-    if [ -f "$root/AGENTS.md" ] && [ -f "$root/launch.sh" ]; then
+    system=$root/HermBot/system
+    if [ -f "$root/AGENTS.md" ] && [ -f "$system/launch.sh" ]; then
         step "Using $root"
     else
         archive=https://github.com/$repo/archive/refs/heads/main.tar.gz
@@ -75,17 +75,20 @@ get_hermbase() {
         tar -xzf "$temp/hermbase.tar.gz" -C "$temp/files" --strip-components=1 || stop 'could not unpack the download'
         (cd "$temp/files" && find . -type f) | while IFS= read -r file; do
             file=${file#./}
-            [ -e "$root/$file" ] && continue
-            mkdir -p "$(dirname "$root/$file")" && cp "$temp/files/$file" "$root/$file" || exit 1
+            # The download is flat. These two go at the top of HermBase, the rest in HermBot/system.
+            case $file in AGENTS.md|README.md) target=$root/$file ;; *) target=$system/$file ;; esac
+            [ -e "$target" ] && continue
+            mkdir -p "$(dirname "$target")" && cp "$temp/files/$file" "$target" || exit 1
         done || stop "could not copy files to $root"
         rm -rf "$temp"
         temp=
         step "Downloaded to $root"
     fi
-    for folder in HermBot Public/notebook Public/projects Private; do
+    for folder in Public/notebook Public/projects Private; do
         [ -d "$root/$folder" ] || mkdir -p "$root/$folder" || stop "could not create $root/$folder"
     done
     root=$(cd "$root" && pwd)
+    system=$root/HermBot/system
 
     # Settings use ~ when HermBase is under the home folder, as README.md does.
     case $root in
@@ -145,33 +148,6 @@ extends = ":workspace"
 EOF
 }
 
-gemini_settings() {
-    printf '\nGemini CLI settings\n'
-    write_settings "$HOME/.gemini/settings.json" '"AGENTS.md"' <<'EOF'
-{
-  "context": {
-    "fileName": ["AGENTS.md"]
-  }
-}
-EOF
-    name=$(printf '%s' "${root##*/}" | sed 's/[.+]/\\&/g')
-    write_settings "$HOME/.gemini/policies/hermbase-private.toml" 'Private' <<EOF
-[[rule]]
-toolName = ["read_file", "read_many_files", "list_directory", "glob", "grep_search", "write_file", "replace"]
-argsPattern = '$name[/\\\\\\\\]+Private'
-decision = "deny"
-priority = 900
-denyMessage = "HermBase/Private is closed."
-
-[[rule]]
-toolName = "run_shell_command"
-argsPattern = '$name[/\\\\\\\\]+Private'
-decision = "deny"
-priority = 900
-denyMessage = "HermBase/Private is closed."
-EOF
-}
-
 # Installers must not read standard input: with "curl | sh" that is the rest of this script.
 install_agent() {
     printf '\nInstall %s\n' "$1"
@@ -179,17 +155,6 @@ install_agent() {
     case $1 in
         claude) installer=$(curl -fsSL https://claude.ai/install.sh) && bash -c "$installer" </dev/null ;;
         codex) installer=$(curl -fsSL https://chatgpt.com/codex/install.sh) && sh -c "$installer" </dev/null ;;
-        gemini)
-            if ! have npm && have brew; then
-                step 'Installing Node.js, which Gemini CLI needs'
-                brew install node </dev/null
-            fi
-            if ! have npm; then
-                problem 'gemini needs Node.js 20 or later. Install it from https://nodejs.org, then run setup again.'
-                return
-            fi
-            npm install -g @google/gemini-cli </dev/null
-            ;;
     esac
     if have "$1"; then step 'Installed'
     else problem "$1 did not install. See README.md, then run setup again."; fi
@@ -207,13 +172,13 @@ launch_command() {
         zsh) startup=$HOME/.zshrc ;;
         bash) if [ "$(uname)" = Darwin ]; then startup=$HOME/.bash_profile; else startup=$HOME/.bashrc; fi ;;
         *)
-            problem "Add this to your shell's startup file: alias launch='sh \"$root/launch.sh\"'"
+            problem "Add this to your shell's startup file: alias launch='sh \"$system/launch.sh\"'"
             return
             ;;
     esac
     # Claude Code and Codex install to ~/.local/bin, which is not always on PATH.
     [ "$local_bin_added" = 1 ] && add_startup_line 'export PATH="$HOME/.local/bin:$PATH"'
-    add_startup_line "alias launch='sh \"$root/launch.sh\"'"
+    add_startup_line "alias launch='sh \"$system/launch.sh\"'"
     step 'Ready. Type launch in any new terminal.'
 }
 
@@ -245,8 +210,8 @@ main() {
     [ -n "$ready" ] && [ "$HERMBASE_NO_LAUNCH" != 1 ] || return 0
     ( : </dev/tty ) 2>/dev/null || return 0
     case $wanted in
-        *' '*) exec sh "$root/launch.sh" </dev/tty ;;
-        *) exec sh "$root/launch.sh" "$ready" </dev/tty ;;
+        *' '*) exec sh "$system/launch.sh" </dev/tty ;;
+        *) exec sh "$system/launch.sh" "$ready" </dev/tty ;;
     esac
 }
 

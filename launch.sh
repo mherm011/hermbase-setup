@@ -1,17 +1,17 @@
 #!/bin/sh
-# Opens an AI agent in HermBase and shows it the folder tree.
+# Opens an AI agent in this terminal, in HermBase, and shows it the folder tree.
 # Usage: launch            pick an agent from a menu
 #        launch claude     open that agent directly
 #        launch tree       print the folder tree and exit
-# Keep in step with launch.ps1. Keep LF line endings.
+# Keep in step with launch.ps1, apart from the lock on Private, which is Windows only. Keep LF line endings.
 
-root=$(cd "$(dirname "$0")" && pwd) || exit 1
+root=$(cd "$(dirname "$0")/../.." && pwd) || exit 1
 max_depth=3
 state_file=$HOME/.hermbase-launch
 
-# To add an agent: list it here. If it needs a flag before the first message,
-# add a case at the bottom of this file.
-agents="claude codex gemini"
+# To add an agent: list it here. If it needs a flag before the first message, handle
+# that at the bottom of this file.
+agents="claude codex"
 
 # The body is a subshell, so each level keeps its own variables.
 folder_tree() (
@@ -92,7 +92,4 @@ message="Session start. If the rules in AGENTS.md in this folder are not already
 $tree"
 
 cd "$root" || exit 1
-case $agent in
-    gemini) exec gemini -i "$message" ;;
-    *) exec "$agent" "$message" ;;
-esac
+exec "$agent" "$message"

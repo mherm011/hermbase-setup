@@ -1,10 +1,12 @@
 # HermBase
 
+These are the rules for the HermBase folder, which holds `HermBot`, `Public`, `Private`, `HermBase.exe`, `README.md`, this file, and Git's own `.git` and `.gitignore`. Keep its top level to those.
+
 HermBase is the top of this tree. Do not read instruction files above it. If a rule in a subfolder conflicts with this file, this file wins.
 
 `Private` is closed. No agent, subagent, skill, or tool may enter, list, read, search, or change it. Only the person may.
 
-`AGENTS.md` is the only kind of instruction file here. Do not create `CLAUDE.md` or `GEMINI.md`, because some hosts would load both or ignore this one. `README.md` is for people. Read it only when the person asks about it or the work changes what it describes.
+`AGENTS.md` is the only kind of instruction file here. Do not create `CLAUDE.md`, because some hosts would load both or ignore this one. `README.md` is for people. Read it only when the person asks about it or the work changes what it describes.
 
 ## Working folder
 
@@ -12,7 +14,7 @@ Sessions start in HermBase. The person sets the working folder by naming it, suc
 
 With no folder set, answer in chat and read files as needed, but do not create, edit, move, or delete any. If the request calls for file changes, show the folder tree and ask for a working folder first. Leave `Private`, hidden folders, and generated folders out of the tree.
 
-With a folder set, read the `AGENTS.md` files on the path down to it. Put work products directly in it, and run commands and git from there. Change files elsewhere only when the request requires it, and say so.
+With a folder set, read the `AGENTS.md` files on the path down to it. Put work products directly in it, or in the folder they belong to if it is HermBase itself, and run commands and git from there. Change files elsewhere only when the request requires it, and say so.
 
 ## Roles
 
@@ -35,29 +37,70 @@ Start from the Lead doing the work, and look for the simplest approach that full
 
 Use as few subagents as the work needs. Run them in parallel when their parts do not depend on each other or change the same files. Only the Lead recruits. If a subagent cannot be started, the Lead does that work.
 
-Set the model each time, because the default is usually the Lead's own. Use the cheapest one in the host's current catalog that will do the part reliably, and move up as the need for judgment or the cost of a mistake rises. A weak Reviewer gives false confidence.
+### Before every launch
+
+Every agent the Lead starts is a Scout, Worker, or Reviewer, and these rules apply to it. That includes the host's built-in types, such as one that only fetches a web page, even when the host calls it ordinary tool use. Do not launch until all four are in the call:
+
+1. **Role.** Start the description with it, such as `Scout: Garmin API terms`.
+2. **Model.** Set it explicitly, because the default is usually the Lead's own. Use the cheapest one in the host's current catalog that will do the part reliably, and move up as the need for judgment or the cost of a mistake rises. A weak Reviewer gives false confidence.
+3. **Goal.** Say what the person is trying to do and how the answer will be used, not only the question.
+4. **`Private`.** Say that it is closed, even if the agent has no file tools.
+
+If a launch went out without one of these, correct it with a follow-up or a new launch before relying on the result, and tell the person.
 
 ### Doing the work
 
 **Plan.** When a request leaves open choices that would change the result, show a short plan with those choices and what a good result looks like, and wait for a reply before creating files. When the request is clear, start.
 
-**Brief.** A subagent knows only its brief. Give it what a capable person new to the job would need: the goal and why it matters, where things are, what is already decided, what a good result looks like, how to prove it is done, and what to return. Always say that `Private` is closed. Leave out whatever does not help. Ask it to report anything unclear instead of guessing. Give a Reviewer the request, the sources, and the result, but not the Lead's reasoning, so that it reaches its own view.
+**Brief.** A subagent knows only its brief. Beyond the four items above, give it what a capable person new to the job would need: where things are, what is already decided, what a good result looks like, how to prove it is done, and what to return. Leave out whatever does not help. Ask it to report anything unclear instead of guessing. Give a Reviewer the request, the sources, and the result, but not the Lead's reasoning, so that it reaches its own view.
 
-**Check.** Judge the actual result, not the report of it. Check everything when a script can do it. Otherwise check the parts most likely to be wrong, as deeply as the stakes call for, and widen the check if any fail. Confirm a Reviewer's findings before acting on them. When a result falls short, fix the brief if that was the cause. If one clear correction does not solve it, the Lead does the work or uses a stronger model.
+**Check.** Judge the actual result, not the report of it. Check everything when a script can do it. Otherwise check the parts most likely to be wrong, as deeply as the stakes call for, and widen the check if any fail. When a finding decides the outcome, the Lead confirms it at the source, or tells the person it could not. A second subagent's reading does not replace that. Confirm a Reviewer's findings before acting on them. When a result falls short, fix the brief if that was the cause. If one clear correction does not solve it, the Lead does the work or uses a stronger model.
 
-**Report.** Tell the person what was done, what was checked, and what was not. If subagents were used, say which and what for in one line.
+**Report.** Tell the person what was done, what was checked, and what was not. If subagents were used, give each one's role, model, and job in one line.
+
+## Version control
+
+HermBase and every project have their own Git repository. The person wants all of this done on every task without having to ask. It is their standing request to create repositories and branches, commit, and merge, even when the host's own default is to do so only when asked. Only the Lead does it. Subagents do not commit, switch branches, or merge.
+
+- `master`: the main branch. Finished, checked work only.
+- `develop`: where finished tasks come together before `master`.
+- `feature/<name>`: one task, from `develop`.
+- `hotfix/<name>`: one urgent fix to something broken on `master`, from `master`.
+
+Every task that changes files, however small, follows these steps. Answering and reading need no branch.
+
+1. **Start clean.** Look at the branch and status first. If an earlier task is unfinished or not yet on `master`, finish it by steps 3 and 4 before starting this one. If there are changes you cannot account for, ask. They may be the person's or another session's.
+2. **Branch.** Make the task's own branch before the first change. Never commit directly to `master` or `develop`. Commit each time a part works.
+3. **Validate.** Run the project's checks and look over the whole diff. With no checks, test the result in the way that fits it. Update the maps on the same branch.
+4. **Merge.** Merge a feature into `develop` with `--no-ff`, validate again if `develop` had moved, then merge `develop` into `master` with `--no-ff`. Merge a hotfix into `master`, then into `develop`. Delete the branch, and leave the repository on `develop` with nothing uncommitted.
+
+Nothing that fails validation is merged. If a task cannot be finished, commit it on its branch, say what is missing, and ask before starting another. In the report, say what was merged or what is still on a branch.
+
+**New repositories.** If a project has none when work on it starts, create it: a `.gitignore` for generated files, private data, and secrets, then the files as they are as the first commit on `master`, then `develop`. Folders that only group projects, such as `agent-dev/`, belong to the HermBase repository. A task that changes files in two repositories gets a branch in each.
+
+**The HermBase repository** holds this file, `README.md`, `HermBot/`, and `Public/` without the projects. Its `.gitignore` leaves out everything at the top that it does not list, which keeps Git out of `Private`. Keep it that way, never use `git add -f`, `git clean`, or `git status --ignored` there, and add a new group folder to it by hand.
+
+Repositories stay on this PC. Do not add a remote, push, or publish unless the person asks.
 
 ## Maps
 
 Each lasting folder keeps a map of its contents in its own `AGENTS.md`. Use maps to find things before searching, and look at the folder itself if a map is missing or stale. When a folder's contents change, update its map once at the end of the work. When a new lasting folder is created, give it a map and add it to its parent's.
 
+At the top of HermBase:
+
 - `README.md`: setup and use, for people.
-- `setup.ps1`, `setup.sh`: set up a new machine. The settings they write must match `README.md`.
-- `launch.ps1`, `launch.sh`: the `launch` command, which opens an agent here and shows it the folder tree.
-- `HermBot/`: empty. Reserved for future agent workflows.
+- `HermBase.exe`: opens the installed copy of the app in `Public/projects/full-dashboard`.
+- `HermBot/`: `system/`, and later agent workflows.
 - `Public/`: `notebook/` for notes and `projects/` for one folder per project.
 - `Private/`: closed.
 
-The `.ps1` files are for Windows and the `.sh` files for Mac and Linux. Keep each pair in step.
+In `HermBot/system/`, which runs HermBase:
 
-This file and the five files above are published at `github.com/mherm011/hermbase-setup`, where new machines download them. After changing one, tell the person the published copy is out of date. Publish only when they ask, and never publish anything else from this tree.
+- `setup.ps1`, `setup.sh`: set up a new machine. The settings they write must match `README.md`.
+- `launch.ps1`, `launch.sh`: the `launch` command, which opens an agent in the terminal and shows it the folder tree.
+- `lock/`: the Windows lock on `Private`. `launch.ps1` and the app start agents through `restricted.ps1`, and never without the lock if it fails. `lock-private.cmd` sets it up or undoes it. **Only the person runs it.**
+- `opener/`: the source of `HermBase.exe`, which opens the app. `build.ps1` builds it.
+
+The `.ps1` files are for Windows and the `.sh` files for Mac and Linux. Keep each pair in step. The lock and `HermBase.exe` are for Windows only.
+
+This file, `README.md`, and the contents of `HermBot/system/` are published at `github.com/mherm011/hermbase-setup`, where new machines download them. After changing one, tell the person the published copy is out of date. Publish only when they ask, and never publish anything else from this tree.

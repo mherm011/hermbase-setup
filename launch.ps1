@@ -1,11 +1,11 @@
-# Opens an AI agent in HermBase and shows it the folder tree.
+# Opens an AI agent in this terminal, in HermBase, and shows it the folder tree.
 # Usage: launch            pick an agent from a menu
 #        launch claude     open that agent directly
 #        launch tree       print the folder tree and exit
-# Keep in step with launch.sh. Keep this file ASCII: Windows PowerShell misreads other characters.
+# Keep in step with launch.sh, apart from the lock on Private, which is Windows only. Keep this file ASCII: Windows PowerShell misreads other characters.
 param([string]$Choice)
 
-$Root = $PSScriptRoot
+$Root = Split-Path (Split-Path $PSScriptRoot)
 $MaxDepth = 3
 $Skip = 'Private', 'node_modules', '__pycache__', 'venv', 'dist', 'build'
 $StateFile = Join-Path $HOME '.hermbase-launch'
@@ -14,7 +14,6 @@ $StateFile = Join-Path $HOME '.hermbase-launch'
 $Agents = [ordered]@{
     claude = @()
     codex  = @()
-    gemini = @('-i')
 }
 
 function Get-FolderTree([string]$Path, [string]$Prefix, [int]$Depth) {
@@ -76,7 +75,7 @@ else {
         else { Write-Host 'Type a number or a name from the list.' }
     }
 }
-Set-Content -LiteralPath $StateFile -Value $agent -Encoding ASCII
+if (-not $env:HERMBASE_LOCKED) { Set-Content -LiteralPath $StateFile -Value $agent -Encoding ASCII }
 
 # No double quotes in this text: Windows PowerShell drops them when starting a program.
 $message = @"
@@ -86,6 +85,19 @@ $tree
 "@ -replace "`r", ''
 
 Set-Location -LiteralPath $Root
+if (-not $env:HERMBASE_LOCKED) {
+    # Run this script again as a program that Windows keeps out of Private, and open the agent there.
+    try {
+        . "$PSScriptRoot\lock\restricted.ps1"
+        $code = Invoke-Restricted $Root "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" $agent" $Root
+    }
+    catch {
+        # Never fall back to opening it without the lock.
+        Write-Host "The agent was not opened, because Private could not be kept locked. $_"
+        exit 1
+    }
+    exit $code
+}
 $flags = $Agents[$agent]
 & $agent @flags $message
 exit $LASTEXITCODE
