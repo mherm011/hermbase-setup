@@ -12,7 +12,7 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("HermBase")]
 
 static class Opener {
-  static readonly string Project = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"Public\projects\full-dashboard");
+  static readonly string Project = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"HermBot\app");
   static readonly string App = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"HermBase Dashboard\app");
 
   [STAThread] static int Main() {

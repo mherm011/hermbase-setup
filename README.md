@@ -1,6 +1,6 @@
 # HermBase
 
-A workspace for AI agents. Type `launch` to work in a terminal, or open `HermBase.exe` for the app, a dashboard with Claude in it. Then tell the agent which folder to work in. `launch` works with Claude Code and Codex on Windows, Mac, and Linux. The app is for Claude on Windows.
+A workspace for AI agents. Type `launch` to work in a terminal, or open `HermBase.exe` for the app, a dashboard with your agent, Custos, in it. Then tell the agent which folder to work in. `launch` works with Claude Code and Codex on Windows, Mac, and Linux. The app is for Windows, and Custos runs on Claude or Codex, as you pick in its Settings.
 
 The scripts that run HermBase are in `HermBot/system`.
 
@@ -25,10 +25,10 @@ This asks which agents you want, downloads HermBase to your `Documents` folder, 
 
 If you already have the HermBase folder, run setup from inside it instead: `powershell -ExecutionPolicy Bypass -File HermBot\system\setup.ps1` on Windows, or `sh HermBot/system/setup.sh` on Mac and Linux.
 
-- **Your own files are not in the download.** Copy `Private` and `Public` over yourself. The app is in `Public` too. It needs [Node.js](https://nodejs.org) 26 or later, and has to be [installed](#use-the-app) once on each device.
+- **Your own files are not in the download.** Copy `Private` and `Public` over yourself. The app is not in it either: copy `HermBot/app` and the agents, such as `HermBot/velox`, the same way, and the hidden `.git` and `.gitignore` at the top of HermBase. Without that `.git`, the app does not offer updates to itself. The app needs [Node.js](https://nodejs.org) 26 or later, and has to be [installed](#use-the-app) once on each device.
 - **On Windows, [lock Private](#lock-private) next.** Setup does not do it for you.
 - **You can run setup again,** for example to add an agent. It never overwrites a HermBase file, apart from rebuilding `HermBase.exe`.
-- **On a device with the older layout,** where the scripts were at the top of HermBase, run the command above again. Then delete the old scripts and the old `lock` folder there, and copy over the new `AGENTS.md` and `README.md`, which setup does not replace.
+- **On a device with the older layout,** where the scripts were at the top of HermBase, run the command above again. Then delete the old scripts and the old `lock` folder there, and copy over the new `AGENTS.md` and `README.md`, which setup does not replace. If the app is still in `Public/projects/full-dashboard`, copy over `HermBot/app` and run `install.cmd` there.
 - **Existing agent settings:** Windows setup backs them up and merges the new ones when it safely can. Otherwise setup leaves the file alone and asks you to add the settings by hand from [Manual setup](#manual-setup).
 
 ## Lock Private
@@ -62,14 +62,14 @@ Good to know:
 The agent shows your folders and asks which one to work in. Answer with a name, or a name and a request:
 
 ```
-test1: add a login page
+website: add a login page
 ```
 
 The folder stays set until you change it, such as "switch to notebook", or end the session. Without one, the agent only chats and reads. It asks for a folder before it writes any files.
 
 ## Use the app
 
-The app is in `Public/projects/full-dashboard`. Double-click `install.cmd` there once on each device, and again when its `README.md` says so.
+The app is in `HermBot/app`. Double-click `install.cmd` there once on each device, and again when its `README.md` says so.
 
 Then open `HermBase.exe`. Each time, it opens a page with your dashboard and a new chat. Type `/resume` in the message box to go back to an earlier chat, including those from the terminal. The app's own `README.md` has the rest.
 
@@ -85,7 +85,7 @@ Then open `HermBase.exe`. Each time, it opens a page with your dashboard and a n
 
 ## Change HermBase
 
-`AGENTS.md` holds the rules agents follow. The `launch`, `setup`, and `changes` scripts come in pairs, `.ps1` for Windows and `.sh` for Mac and Linux, so make each change in both. The lock, in `lock`, and `HermBase.exe`, made from `opener`, are for Windows only. If you change a setting in this file, change it in the `setup` scripts too.
+`AGENTS.md` holds the rules agents follow. The `launch`, `setup`, `changes`, and `finish` scripts come in pairs, `.ps1` for Windows and `.sh` for Mac and Linux, so make each change in both. The lock, in `lock`, and `HermBase.exe`, made from `opener`, are for Windows only. If you change a setting in this file, change it in the `setup` scripts too.
 
 HermBase and each project have their own Git repository, on this PC only. Agents look after them without being asked: each task gets its own branch, and is checked and merged into `master` before the next one starts. This needs [Git](https://git-scm.com), which setup does not install.
 
